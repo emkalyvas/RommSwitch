@@ -1,0 +1,6 @@
+build/
+build-tests/
+*.elf
+*.nacp
+*.map
+*.nro
