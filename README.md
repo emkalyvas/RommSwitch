@@ -189,3 +189,12 @@ the application record (`ns` cmd 16), so the HOME Menu shows it.
 
 The core for each RomM system is chosen in `source/core/Cores.cpp`: the first installed core from a
 ranked list (e.g. SNES: Snes9x, bsnes, Snes9x 2010).
+
+## License
+
+RommSwitch is released under the [MIT License](LICENSE).
+
+Bundled in `lib/`: [nlohmann/json](https://github.com/nlohmann/json) 3.11.3 (MIT) and Nayuki's
+[QR Code generator](https://github.com/nayuki/QR-Code-generator) 1.8.0 (MIT), under their own licenses.
+The `.nro` also links devkitPro's portlibs (SDL2, curl, FFmpeg, libopus, zstd, minizip and others),
+each under its own license.
