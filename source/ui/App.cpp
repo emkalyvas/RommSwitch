@@ -2,6 +2,7 @@
 
 #include <switch.h>
 
+#include "app/Log.hpp"
 #include "app/System.hpp"
 #include "core/ServerUrl.hpp"
 #include "ui/Widgets.hpp"
@@ -11,6 +12,8 @@ App::App(SDL_Renderer* renderer, const void* fontData, size_t fontSize) {
     gfx_.init(renderer, fontData, fontSize);
     input_.init();
     settings_ = Settings::load();
+    Log::open();
+    Log::line("RommSwitch %s started (%s)", VERSION, System::isAppletMode() ? "applet mode" : "application mode");
     downloads_ = std::make_unique<Downloads>(Settings::folder() + "/downloads.json", settings_.romsDir);
     installs_ = std::make_unique<InstallRecords>(Settings::folder() + "/installs.json");
     // Applet mode (album) has far less memory: keep fewer covers around there.

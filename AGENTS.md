@@ -57,12 +57,17 @@ libnx app that uses SDL2 for its UI. It talks to the RomM 5.4.1 API: the contrac
    - Roll back uncommitted placeholders and registered contents on failure.
    - Parsing and NCZ logic stay pure in `core/SwitchFormats`, with tests.
    - It writes to system storage, so test changes on hardware with a small title first.
-6. **Streaming:**
+6. **FFmpeg:**
+   - It comes from `scripts/build-ffmpeg.sh` (devkitPro 7.1 + `patches/`, pinned and checksummed),
+     never from portlibs. The portlibs nvtegra H.264 hwaccel dereferences NULL on long-term references.
+   - A crash on the Switch writes `sdmc:/atmosphere/crash_reports/*.log`. Resolve its `RommSwitch + 0x…`
+     offsets with `aarch64-none-elf-addr2line -e RommSwitch.elf` from the *same* build.
+7. **Streaming:**
    - A claimed session must always be ended with save-and-exit or a release. `StreamScreen`'s
      destructor saves.
    - Never send the RomM bearer token to the broker; its menu URL is authorized by the room token.
    - Only the stream's network thread touches its curl handle.
-7. **Per-frame work:** the UI draws immediately each frame. Don't stat files or measure uncached text
+8. **Per-frame work:** the UI draws immediately each frame. Don't stat files or measure uncached text
    per card per frame; use `Downloads::has` and the `Gfx` caches.
 
 ## Verify

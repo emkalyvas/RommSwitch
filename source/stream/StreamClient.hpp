@@ -18,7 +18,7 @@ class StreamClient {
 public:
     enum class Status { Connecting, Streaming, Failed, Closed };
 
-    StreamClient(std::string roomUrl, int width, int height, int fps);
+    StreamClient(std::string roomUrl, int width, int height, int fps, bool hardwareDecoding);
     ~StreamClient();
 
     // Any thread: a text message for the server (input, keys).

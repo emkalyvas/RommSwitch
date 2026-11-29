@@ -23,7 +23,7 @@ struct VideoPicture {
 // newest picture is kept: the screen always shows the latest frame.
 class VideoDecoder {
 public:
-    VideoDecoder();
+    explicit VideoDecoder(bool allowHardware = true);
     ~VideoDecoder();
 
     // Any thread. `codec` is the wire codec id (1 H.264, 5 H.265).
@@ -68,6 +68,8 @@ private:
     int codec_ = 0;
     std::atomic<bool> waitingForKey_{true};  // set by submit() when it drops packets
     int hwFailures_ = 0;
+    bool allowHardware_ = true;
+    bool loggedFirstPicture_ = false;
     std::atomic<bool> hardware_{false};
     mutable std::mutex errorMutex_;
     std::string error_;

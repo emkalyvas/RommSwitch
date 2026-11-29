@@ -54,6 +54,7 @@ Settings Settings::load() {
             s.romsDir = str(j, "roms_dir", s.romsDir);
             s.installToSystem = j.value("install_target", std::string("sd")) == "system";
             s.streamMode = j.value("play_mode", std::string("local")) == "stream";
+            s.hwDecode = j.value("video_decoding", std::string("hardware")) != "software";
         }
     }
     if (s.deviceId.empty()) {
@@ -69,6 +70,7 @@ bool Settings::save() const {
         {"device_id", deviceId},  {"cores_dir", coresDir},  {"roms_dir", romsDir},
         {"install_target", installToSystem ? "system" : "sd"},
         {"play_mode", streamMode ? "stream" : "local"},
+        {"video_decoding", hwDecode ? "hardware" : "software"},
     };
     return Storage::writeTextAtomic(path(), j.dump(2));
 }

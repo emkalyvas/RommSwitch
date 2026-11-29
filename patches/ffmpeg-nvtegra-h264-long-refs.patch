@@ -1,0 +1,19 @@
+Fix a NULL dereference in the NVDEC (nvtegra) H.264 hwaccel with long-term references.
+
+The concatenated reference list added h->short_ref[i] for every *long-term*
+reference h->long_ref[i]. short_ref[i] is NULL past short_ref_count, so the next
+loop dereferenced NULL (refs[i]->hwaccel_picture_private) and the process crashed
+with a data abort at address 0x70 on the first frames of any stream whose encoder
+uses long-term references (common with low-latency hardware encoders).
+
+--- a/libavcodec/nvtegra_h264.c
++++ b/libavcodec/nvtegra_h264.c
+@@ -281,7 +281,7 @@
+     max = FFMIN(16, FF_ARRAY_ELEMS(refs) - num_refs);
+     for (i = 0; i < max; ++i)
+         if (h->long_ref[i])
+-            refs[num_refs++] = h->short_ref[i];
++            refs[num_refs++] = h->long_ref[i];
+ 
+     /* Add all frames with an already allocated DPB index to our ref list */
+     for (i = 0; i < num_refs; ++i) {

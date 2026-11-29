@@ -10,6 +10,8 @@ extern "C" {
 
 #include <cstring>
 
+#include "app/Log.hpp"
+
 namespace {
 
 constexpr size_t MAX_QUEUE = 30;
@@ -31,7 +33,7 @@ void copyPlane(std::vector<uint8_t>& dst, int& dstPitch, const uint8_t* src, int
 
 }  // namespace
 
-VideoDecoder::VideoDecoder() {
+VideoDecoder::VideoDecoder(bool allowHardware) : allowHardware_(allowHardware) {
     pthread_attr_t attr;
     pthread_attr_init(&attr);
     pthread_attr_setstacksize(&attr, 512 * 1024);
@@ -95,7 +97,7 @@ void VideoDecoder::loop() {
         }
         if (p.codec != codec_ || !ctx_) {
             if (!p.key) continue;  // a decoder starts on a key frame
-            if (!open(p.codec, hwFailures_ < 3) && !open(p.codec, false)) continue;
+            if (!open(p.codec, allowHardware_ && hwFailures_ < 3) && !open(p.codec, false)) continue;
         }
         if (waitingForKey_ && !p.key) continue;
         waitingForKey_ = false;
@@ -140,6 +142,7 @@ bool VideoDecoder::open(int codec, bool tryHardware) {
     ctx_ = ctx;
     codec_ = codec;
     hardware_ = hw;
+    Log::line("video: %s decoder open, %s", codec == 5 ? "H.265" : "H.264", hw ? "hardware (NVDEC)" : "software");
     return true;
 }
 
@@ -160,7 +163,9 @@ void VideoDecoder::decode(const Packet& p) {
     pkt->size = static_cast<int>(p.data.size());
     if (p.key) pkt->flags |= AV_PKT_FLAG_KEY;
     else pkt->flags &= ~AV_PKT_FLAG_KEY;
-    if (avcodec_send_packet(ctx, pkt) < 0) {
+    int sent = avcodec_send_packet(ctx, pkt);
+    if (sent < 0) {
+        Log::line("video: decode error %d (%s)", sent, hardware_ ? "hardware" : "software");
         if (hardware_ && ++hwFailures_ >= 3) closeCodec();  // reopen in software on the next key frame
         waitingForKey_ = true;
         return;
@@ -197,6 +202,11 @@ void VideoDecoder::decode(const Packet& p) {
             continue;
         }
         av_frame_unref(frame);
+        if (!loggedFirstPicture_) {
+            loggedFirstPicture_ = true;
+            Log::line("video: first picture %dx%d, %s", pic.width, pic.height,
+                      pic.format == VideoPicture::Format::NV12 ? "NV12" : "I420");
+        }
         {
             std::lock_guard<std::mutex> lock(pictureMutex_);
             picture_ = std::move(pic);

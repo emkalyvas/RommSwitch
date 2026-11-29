@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "app/Log.hpp"
 #include "app/System.hpp"
 #include "core/Selkies.hpp"
 #include "core/StreamSession.hpp"
@@ -61,6 +62,8 @@ public:
     }
 
     void onStart(App& app) override {
+        Log::line("stream: %s (rom %d, %s, %s)", rom_.title().c_str(), rom_.id, rom_.platformSlug.c_str(),
+                  container_.label.c_str());
         System::keepAwake(true);
         backend_ = std::make_unique<RommStreamingBackend>(app.client());
         startSession(app, false);
@@ -69,6 +72,12 @@ public:
     void update(App& app, const Input& in) override {
         StreamState st = session_ ? session_->state() : StreamState{};
         using P = StreamState::Phase;
+        if (st.phase != loggedPhase_) {
+            loggedPhase_ = st.phase;
+            static const char* NAMES[] = {"claiming", "launching", "playing", "busy", "stopping", "ended", "failed"};
+            Log::line("session: %s%s%s", NAMES[static_cast<int>(st.phase)], st.message.empty() ? "" : ": ",
+                      st.message.c_str());
+        }
         switch (st.phase) {
             case P::Claiming:
             case P::Launching:
@@ -177,7 +186,8 @@ private:
 
     void updatePlaying(App& app, const Input& in, const StreamState& st) {
         if (!client_) {
-            client_ = std::make_unique<StreamClient>(st.url, STREAM_W, STREAM_H, STREAM_FPS);
+            Log::line("session: playing, connecting (%s decoding)", app.settings().hwDecode ? "hardware" : "software");
+            client_ = std::make_unique<StreamClient>(st.url, STREAM_W, STREAM_H, STREAM_FPS, app.settings().hwDecode);
             padAnnounced_ = false;
             sentButtons_ = 0;
             std::fill(std::begin(sentAxes_), std::end(sentAxes_), 0.f);
@@ -422,6 +432,7 @@ private:
             if (texture_) SDL_SetTextureScaleMode(texture_, SDL_ScaleModeLinear);
         }
         if (!texture_) {
+            Log::line("video: can't create a %s texture: %s", format == SDL_PIXELFORMAT_NV12 ? "NV12" : "IYUV", SDL_GetError());
             if (format == SDL_PIXELFORMAT_NV12) {
                 nv12Unsupported_ = true;  // convert from the next picture on
                 texFormat_ = 0;
@@ -491,6 +502,7 @@ private:
     int texW_ = 0, texH_ = 0;
     Uint32 texFormat_ = 0;
     bool nv12Unsupported_ = false;
+    StreamState::Phase loggedPhase_ = StreamState::Phase::Ended;
 };
 
 }  // namespace

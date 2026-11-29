@@ -21,7 +21,7 @@ TARGET		:=	RommSwitch
 BUILD		:=	build
 SOURCES		:=	source source/core source/net source/romm source/app source/install source/stream source/ui source/ui/screens lib/qrcodegen
 DATA		:=	data
-INCLUDES	:=	source lib
+INCLUDES	:=	deps/ffmpeg/include source lib
 ICON		:=	icon.jpg
 
 #---------------------------------------------------------------------------------
@@ -29,7 +29,10 @@ ICON		:=	icon.jpg
 #---------------------------------------------------------------------------------
 ARCH	:=	-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 
-PKGS	:=	SDL2_ttf SDL2_image sdl2 libcurl minizip libzstd libavcodec libavutil opus
+PKGS	:=	SDL2_ttf SDL2_image sdl2 libcurl minizip libzstd opus
+# FFmpeg is built by scripts/build-ffmpeg.sh (devkitPro's 7.1 + patches/), not taken from
+# portlibs: the portlibs build crashes on streams with long-term references.
+FFMPEG	:=	$(TOPDIR)/deps/ffmpeg
 
 CFLAGS	:=	-g -Wall -O2 -ffunction-sections \
 			$(ARCH) $(DEFINES)
@@ -42,7 +45,7 @@ CXXFLAGS	:= $(CFLAGS) -std=gnu++17 -fexceptions
 ASFLAGS	:=	-g $(ARCH)
 LDFLAGS	=	-specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 
-LIBS	:=	`$(PREFIX)pkg-config --libs $(PKGS)` -lnx
+LIBS	:=	$(FFMPEG)/lib/libavcodec.a $(FFMPEG)/lib/libavutil.a `$(PREFIX)pkg-config --libs $(PKGS)` -lnx
 
 #---------------------------------------------------------------------------------
 # list of directories containing libraries, this must be the top level containing
@@ -122,7 +125,7 @@ all	:	$(OUTPUT).nro
 
 $(OUTPUT).nro	:	$(OUTPUT).elf $(OUTPUT).nacp
 
-$(OUTPUT).elf	:	$(OFILES)
+$(OUTPUT).elf	:	$(OFILES) $(FFMPEG)/lib/libavcodec.a $(FFMPEG)/lib/libavutil.a
 
 $(OFILES_SRC)	: $(HFILES_BIN)
 

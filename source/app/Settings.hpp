@@ -16,6 +16,7 @@ struct Settings {
     std::string romsDir = "sdmc:/roms";
     bool installToSystem = false;  // Switch games: system memory instead of the SD card
     bool streamMode = false;       // play by streaming from RomM instead of RetroArch here
+    bool hwDecode = true;          // stream video through NVDEC (else FFmpeg's software decoder)
 
     static std::string folder();
     static Settings load();

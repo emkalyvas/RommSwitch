@@ -74,6 +74,9 @@ In stream mode:
   the fallback). If your other session on that system is still running, RommSwitch offers to end
   it and play.
 - Closing RommSwitch from the HOME Menu mid-game saves and quits first.
+- Settings > **Stream video decoding** switches between the hardware decoder (default) and FFmpeg's
+  slower software decoder, for troubleshooting.
+- Stream milestones and errors are logged to `sdmc:/switch/RommSwitch/rommswitch.log`.
 
 ### Switch games
 
@@ -107,7 +110,14 @@ so **Sign out** in Settings forgets it, and RomM can revoke it (Profile > Device
 
 ## Building
 
-No local toolchain needed. `build.sh` runs `make` in the official `devkitpro/devkita64` Docker image:
+No local toolchain needed. `build.sh` runs `make` in the official `devkitpro/devkita64` Docker image.
+The first build also compiles FFmpeg (`scripts/build-ffmpeg.sh`, a few minutes, cached in `deps/`):
+
+- It starts from devkitPro's switch-ffmpeg 7.1, with its NVDEC patches fetched at a pinned commit and
+  checksummed.
+- It adds the fixes in `patches/`. The portlibs build crashes on streams that use long-term reference
+  frames.
+- Only the H.264/H.265 decoders are built.
 
 ```bash
 ./build.sh          # -> RommSwitch.nro
@@ -116,7 +126,8 @@ No local toolchain needed. `build.sh` runs `make` in the official `devkitpro/dev
 ```
 
 With devkitPro installed locally (`switch-dev`, `switch-sdl2`, `switch-sdl2_ttf`, `switch-sdl2_image`,
-`switch-curl`, `switch-zlib`, `switch-zstd`, `switch-ffmpeg`, `switch-libopus`, plus `switch-minizip`), plain `make` works too.
+`switch-curl`, `switch-zlib`, `switch-zstd`, `switch-libopus`, `switch-minizip`), run
+`scripts/build-ffmpeg.sh` once, then plain `make` works too.
 
 ### Checking stream mode from a PC
 
@@ -196,5 +207,7 @@ RommSwitch is released under the [MIT License](LICENSE).
 
 Bundled in `lib/`: [nlohmann/json](https://github.com/nlohmann/json) 3.11.3 (MIT) and Nayuki's
 [QR Code generator](https://github.com/nayuki/QR-Code-generator) 1.8.0 (MIT), under their own licenses.
-The `.nro` also links devkitPro's portlibs (SDL2, curl, FFmpeg, libopus, zstd, minizip and others),
-each under its own license.
+The `.nro` also links FFmpeg, built with `--enable-gpl`, because devkitPro's NVDEC support is GPL-only.
+A built `.nro` is therefore distributed under the GPL (v2 or later); the RommSwitch sources remain MIT,
+which is GPL-compatible. It also links devkitPro's portlibs (SDL2, curl, libopus, zstd, minizip and
+others), each under its own license.

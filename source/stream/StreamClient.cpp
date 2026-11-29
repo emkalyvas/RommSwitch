@@ -2,6 +2,7 @@
 
 #include <switch.h>
 
+#include "app/Log.hpp"
 #include "core/ApiError.hpp"
 #include "core/Selkies.hpp"
 #include "stream/WsConnection.hpp"
@@ -15,9 +16,10 @@ constexpr uint64_t ACK_HEARTBEAT_MS = 1000;  // an unchanged id is re-sent this 
 
 }  // namespace
 
-StreamClient::StreamClient(std::string roomUrl, int width, int height, int fps)
-    : roomUrl_(std::move(roomUrl)), width_(width), height_(height), fps_(fps) {
+StreamClient::StreamClient(std::string roomUrl, int width, int height, int fps, bool hardwareDecoding)
+    : roomUrl_(std::move(roomUrl)), width_(width), height_(height), fps_(fps), video_(hardwareDecoding) {
     audio_ = std::make_unique<AudioPlayer>();
+    if (!audio_->ok()) Log::line("audio: no device (%s)", SDL_GetError());
     pthread_attr_t attr;
     pthread_attr_init(&attr);
     pthread_attr_setstacksize(&attr, 512 * 1024);
@@ -41,6 +43,7 @@ void StreamClient::send(std::string message) {
 }
 
 void StreamClient::fail(const std::string& message) {
+    Log::line("stream: failed: %s", message.c_str());
     {
         std::lock_guard<std::mutex> lock(mutex_);
         error_ = message;
@@ -66,6 +69,7 @@ void StreamClient::run() {
         fail(e.error.message());
         return;
     }
+    Log::line("stream: connected to %s", room->basePath.c_str());
     ws.sendText(Selkies::settingsMessage(width_, height_, fps_));
 
     try {
@@ -131,6 +135,7 @@ void StreamClient::handleText(const std::string& text, WsConnection& ws) {
     }
     if (auto auth = Selkies::parseAuthSuccess(text)) {
         padIndex_ = auth->padIndex();
+        Log::line("stream: role %s, gamepad index %d", auth->role.c_str(), auth->padIndex());
         return;
     }
     if (text == "PAGE_VISIBILITY") {
@@ -156,6 +161,8 @@ void StreamClient::handleBinary(const std::vector<uint8_t>& data) {
     switch (Selkies::kindOf(data.data(), data.size())) {
         case Selkies::Kind::Video:
             if (auto f = Selkies::parseVideo(data.data(), data.size())) {
+                if (lastFrameId_ < 0)
+                    Log::line("stream: first video frame, codec %d, %dx%d, key %d", f->codec, f->width, f->height, f->key ? 1 : 0);
                 lastFrameId_ = f->frameId;
                 lastFrameAt_ = nowMs();
                 if (f->len > 0) video_.submit(f->codec, f->key, f->data, f->len);

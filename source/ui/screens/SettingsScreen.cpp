@@ -34,7 +34,7 @@ public:
             app.pop();
             return;
         }
-        const int count = 5;
+        const int count = 6;
         if (in.pressed(Button::Up) && focus_ > 0) --focus_;
         if (in.pressed(Button::Down) && focus_ + 1 < count) ++focus_;
         if (!in.pressed(Button::A)) return;
@@ -52,6 +52,10 @@ public:
                 break;
             }
             case 1:
+                app.settings().hwDecode = !app.settings().hwDecode;
+                app.settings().save();
+                break;
+            case 2:
                 if (downloadCount_ == 0) {
                     app.toast("No downloaded games to delete");
                     break;
@@ -65,18 +69,18 @@ public:
                                   app.toast("Deleted the downloaded games");
                               });
                 break;
-            case 2:
+            case 3:
                 app.settings().installToSystem = !app.settings().installToSystem;
                 app.settings().save();
                 break;
-            case 3:
+            case 4:
                 confirm_.open("Sign out?", "You'll need to scan a code with your phone to sign in again.", "Sign out",
                               [&app] {
                                   app.signOut();
                                   app.reset(Screens::pairing());
                               });
                 break;
-            case 4:
+            case 5:
                 confirm_.open("Change server?", "This signs out of " + app.settings().server + ".", "Change server",
                               [&app] {
                                   app.signOut();
@@ -111,17 +115,18 @@ public:
             std::string("Play games: ") +
                 (s.streamMode ? (streamingOff ? "Streamed from RomM (not set up on this server)" : "Streamed from RomM")
                               : "On this Switch (RetroArch)"),
+            std::string("Stream video decoding: ") + (s.hwDecode ? "Hardware" : "Software (slower, for troubleshooting)"),
             "Delete downloaded games (" + std::to_string(downloadCount_) + ", " + Dates::formatSize(downloadBytes_) + ")",
             std::string("Install Switch games to: ") + (s.installToSystem ? "System memory" : "SD card"),
             "Sign out",
             "Change server",
         };
-        for (int i = 0; i < 5; ++i) {
+        for (int i = 0; i < 6; ++i) {
             bool f = i == focus_ && !confirm_.isOpen();
-            g.fillRoundRect(x - 12, y, w + 24, 58, 14, f ? Theme::SurfaceHigh : Theme::Surface);
-            if (f) g.strokeRoundRect(x - 15, y - 3, w + 30, 64, 16, 3, Theme::BrandSoft);
-            g.text(labels[i], x + 8, y + (58 - g.lineHeight(22)) / 2, 22, Theme::TextPrimary);
-            y += 64;
+            g.fillRoundRect(x - 12, y, w + 24, 50, 14, f ? Theme::SurfaceHigh : Theme::Surface);
+            if (f) g.strokeRoundRect(x - 15, y - 3, w + 30, 56, 16, 3, Theme::BrandSoft);
+            g.text(labels[i], x + 8, y + (50 - g.lineHeight(21)) / 2, 21, Theme::TextPrimary);
+            y += 58;
         }
 
         y += 10;

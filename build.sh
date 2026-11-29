@@ -16,4 +16,4 @@ exec docker run --rm \
   --security-opt label=disable \
   -v "$PWD":/src -w /src \
   "$IMAGE" \
-  bash -c "make -j\$(nproc) ${1:-}"
+  bash -c "${1:+true || }scripts/build-ffmpeg.sh && make -j\$(nproc) ${1:-}"
